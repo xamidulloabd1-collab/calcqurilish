@@ -11,13 +11,18 @@ interface Room {
 }
 
 export function Canvas2D() {
-  const [rooms, setRooms] = useState<Room[]>([
-    { id: uid(), x: 60, y: 60, w: 200, h: 140, label: "Xona 1" },
-  ]);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [dragging, setDragging] = useState<{ id: string; dx: number; dy: number } | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [hydrated, setHydrated] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
+
+  // Faqat client tomonda boshlang'ich xona yaratamiz
+  useEffect(() => {
+    setRooms([{ id: uid(), x: 60, y: 60, w: 200, h: 140, label: "Xona 1" }]);
+    setHydrated(true);
+  }, []);
 
   const addRoom = () => {
     const idx = rooms.length + 1;
@@ -75,7 +80,7 @@ export function Canvas2D() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `drawing-${Date.now()}.svg`;
+    a.download = `drawing-${uid()}.svg`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("SVG yuklab olindi");
@@ -86,6 +91,19 @@ export function Canvas2D() {
     setSelected(null);
     toast.success("Tozalandi");
   };
+
+  if (!hydrated) {
+    return (
+      <div className="drawing-wrap">
+        <div className="drawing-toolbar">
+          <span className="text-xs mono muted">Yuklanmoqda...</span>
+        </div>
+        <div style={{ padding: 40, textAlign: "center", color: "var(--concrete-grey)" }}>
+          Chizma maydoni tayyorlanmoqda...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="drawing-wrap">
@@ -116,7 +134,6 @@ export function Canvas2D() {
           onMouseLeave={onMouseUp}
           onClick={() => setSelected(null)}>
 
-          {/* Grid */}
           <defs>
             <pattern id="grid-small" width="20" height="20" patternUnits="userSpaceOnUse">
               <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#45B9D1" strokeWidth="0.3" opacity="0.3" />
@@ -130,7 +147,6 @@ export function Canvas2D() {
           <rect width="800" height="500" fill="#0f1e30" />
           <rect width="800" height="500" fill="url(#grid-large)" />
 
-          {/* Rooms */}
           {rooms.map(r => (
             <g key={r.id}
               onMouseDown={(e) => onMouseDown(e, r)}
@@ -139,10 +155,8 @@ export function Canvas2D() {
               <rect x={r.x} y={r.y} width={r.w} height={r.h}
                 fill={selected === r.id ? "rgba(69,185,209,0.15)" : "rgba(244,246,248,0.08)"}
                 stroke={selected === r.id ? "#45B9D1" : "#F4F6F8"}
-                strokeWidth={selected === r.id ? 2 : 1.5}
-                strokeDasharray={selected === r.id ? "none" : "none"} />
+                strokeWidth={selected === r.id ? 2 : 1.5} />
 
-              {/* Corner handles */}
               {selected === r.id && (
                 <>
                   <circle cx={r.x} cy={r.y} r="4" fill="#F1BD4B" />
@@ -152,14 +166,12 @@ export function Canvas2D() {
                 </>
               )}
 
-              {/* Label */}
               <text x={r.x + 8} y={r.y + 18}
                 fill="#F4F6F8" fontSize="11"
                 fontFamily="IBM Plex Mono, monospace">
                 {r.label}
               </text>
 
-              {/* Dimensions */}
               <text x={r.x + r.w / 2} y={r.y + r.h / 2}
                 textAnchor="middle" fill="#45B9D1" fontSize="10"
                 fontFamily="IBM Plex Mono, monospace">
@@ -171,7 +183,6 @@ export function Canvas2D() {
                 {((r.w / 100) * (r.h / 100)).toFixed(2)} m²
               </text>
 
-              {/* Dimension lines */}
               <line x1={r.x} y1={r.y - 15} x2={r.x + r.w} y2={r.y - 15}
                 stroke="#F1BD4B" strokeWidth="0.7" />
               <line x1={r.x} y1={r.y - 18} x2={r.x} y2={r.y - 12}
@@ -186,7 +197,6 @@ export function Canvas2D() {
             </g>
           ))}
 
-          {/* Scale bar */}
           <g transform="translate(20, 470)">
             <rect x="0" y="0" width="100" height="6" fill="#F4F6F8" />
             <rect x="0" y="0" width="25" height="6" fill="#45B9D1" />
@@ -196,7 +206,6 @@ export function Canvas2D() {
           </g>
         </svg>
 
-        {/* Inspector panel */}
         <div className="drawing-inspector">
           <h3 className="card-title">Ob'ektlar</h3>
           {rooms.map(r => (
